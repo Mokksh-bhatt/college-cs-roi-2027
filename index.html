@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>2027 College & CS ROI Calculator — ExitCode 1</title>
+  <style>
+    :root {
+      --bg: #09090B;
+      --card: #141416;
+      --card-2: #18181B;
+      --border: #27272A;
+      --text: #FAFAFA;
+      --muted: #A1A1AA;
+      --dim: #71717A;
+      --red: #F87171;
+      --red-bg: rgba(248, 113, 113, 0.12);
+      --green: #4ADE80;
+      --green-bg: rgba(74, 222, 128, 0.12);
+      --amber: #FBBF24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --blue: #60A5FA;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      padding: 28px 20px 56px;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .sources-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); }
+    .pill .bad { color: var(--red); }
+    .pill .good { color: var(--green); }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .preset-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .preset-btn:hover { border-color: #52525B; transform: translateY(-1px); }
+    .preset-btn.active-red { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+    .preset-btn.active-green { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+    .preset-btn.active-amber { border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .slider-row {
+      margin-bottom: 18px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .slider-label { color: var(--muted); font-weight: 500; }
+    .slider-val {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-weight: 700;
+      color: var(--text);
+      font-size: 15px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+      height: 6px;
+    }
+    .mode-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.selected {
+      border-color: var(--blue);
+      color: var(--text);
+      background: rgba(96, 165, 250, 0.14);
+    }
+    .verdict-box {
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+    .verdict-box.red { background: var(--red-bg); border-color: rgba(248, 113, 113, 0.45); }
+    .verdict-box.green { background: var(--green-bg); border-color: rgba(74, 222, 128, 0.45); }
+    .verdict-box.amber { background: var(--amber-bg); border-color: rgba(251, 191, 36, 0.45); }
+    .verdict-tag {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .verdict-box.red .verdict-tag { color: var(--red); }
+    .verdict-box.green .verdict-tag { color: var(--green); }
+    .verdict-box.amber .verdict-tag { color: var(--amber); }
+    .verdict-desc {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .chart-box {
+      background: #0D0D10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .chart-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+    }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+    footer {
+      margin-top: 24px;
+      color: var(--dim);
+      font-size: 12.5px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>2027 College &amp; CS ROI Calculator</h1>
+        <p class="subtitle">Run your real tuition, scholarship, loan APR, and Year-1 job gap math in 10 seconds.</p>
+      </div>
+      <div class="pill">50% Safety Rule: <strong>Total Debt &le; 50% of Year-1 Salary</strong></div>
+    </header>
+
+    <div class="sources-strip">
+      <div class="pill">NY Fed CS Recent Grads: <strong class="bad">~7.0% Unemployment</strong> · <strong class="good">~19.1% Underemployment</strong> (vs &gt;42% avg)</div>
+      <div class="pill">NSCRC Fall 2026: <strong class="bad">-12.4%</strong> 4-Yr CS Enrollment</div>
+      <div class="pill">BLS OOH: <strong class="good">$135,980</strong> Dev Median Pay · <strong class="good">+10%</strong> Growth (2025–2035)</div>
+    </div>
+
+    <div class="presets">
+      <button id="presetA" class="preset-btn active-red" data-preset="A">Path A: $140K Private Trap</button>
+      <button id="presetB" class="preset-btn" data-preset="B">Path B: $28K 2+2 In-State</button>
+      <button id="presetC" class="preset-btn" data-preset="C">Path C: $0 Self-Taught</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="slider-label">Total 4-Year Sticker Cost (Tuition + Fees)</span>
+            <span id="valCost" class="slider-val">$140,000</span>
+          </div>
+          <input id="inCost" type="range" min="0" max="240000" step="1000" value="140000" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="slider-label">Scholarships / Grants / Family Cash Paid</span>
+            <span id="valSchol" class="slider-val">$0</span>
+          </div>
+          <input id="inSchol" type="range" min="0" max="200000" step="1000" value="0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="slider-label">Student Loan APR (%)</span>
+            <span id="valApr" class="slider-val">7.0%</span>
+          </div>
+          <input id="inApr" type="range" min="0" max="12" step="0.1" value="7.0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="slider-label">Conservative Year-1 Starting Salary</span>
+            <span id="valSalary" class="slider-val">$80,000</span>
+          </div>
+          <input id="inSalary" type="range" min="40000" max="150000" step="1000" value="80000" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="slider-label">Post-Prep Job Search Gap (Months Unemployed)</span>
+            <span id="valGap" class="slider-val">6 mo</span>
+          </div>
+          <input id="inGap" type="range" min="0" max="18" step="1" value="6" />
+        </div>
+
+        <div class="mode-row">
+          <button id="modeDegree" class="mode-btn selected" type="button">4-Year Degree (Work starts Yr 5)</button>
+          <button id="modeSelf" class="mode-btn" type="button">$0 Self-Taught (Work starts Yr 2)</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div id="verdictBox" class="verdict-box red">
+          <div id="verdictTag" class="verdict-tag">DEBT TRAP — SKIP OR RENEGOTIATE</div>
+          <p id="verdictDesc" class="verdict-desc">Borrowed debt is 175% of Year-1 salary (rule limit is 50%). A 6-month search squeeze locks high monthly payments for 10 years.</p>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-label">Total Debt Borrowed</div>
+            <div id="kpiDebt" class="kpi-val">$140,000</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Debt-to-Salary Ratio (&le;50% rule)</div>
+            <div id="kpiRatio" class="kpi-val">175%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Monthly Loan Payment (10 Yrs)</div>
+            <div id="kpiMonthly" class="kpi-val">$1,625/mo</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total 10-Yr Loan Interest</div>
+            <div id="kpiInterest" class="kpi-val">$55,062</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-title">
+            <span><strong>10-Year Cumulative After-Tax &amp; After-Debt Cashflow</strong> (7% annual pay growth after Yr 1)</span>
+            <span class="legend">
+              <span><span class="dot" style="background:#60A5FA"></span>Your Path</span>
+              <span><span class="dot" style="background:#4ADE80"></span>$28K 2+2 Ref</span>
+              <span><span class="dot" style="background:#F87171"></span>$140K Trap Ref</span>
+            </span>
+          </div>
+          <svg id="roiChart" viewBox="0 0 680 230" width="100%" height="230" role="img" aria-label="10-Year Cumulative Net Cash Chart"></svg>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Assumptions: ~25% effective tax/living baseline subtraction (45% net savings rate model from pre-tax pay for comparison only), 7% annual early-career wage progression up to ~$120K–$135K band, 10-year standard loan amortization. Sources:
+      <a href="https://www.newyorkfed.org/research/college-labor-market" target="_blank" rel="noreferrer">NY Fed College Labor Market</a> ·
+      <a href="https://nscresearchcenter.org/" target="_blank" rel="noreferrer">NSCRC Fall 2026</a> ·
+      <a href="https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm" target="_blank" rel="noreferrer">U.S. BLS OOH</a>.
+      MIT License — ExitCode 1.
+    </footer>
+  </div>
+
+  <script>
+    const els = {
+      inCost: document.getElementById('inCost'),
+      inSchol: document.getElementById('inSchol'),
+      inApr: document.getElementById('inApr'),
+      inSalary: document.getElementById('inSalary'),
+      inGap: document.getElementById('inGap'),
+      valCost: document.getElementById('valCost'),
+      valSchol: document.getElementById('valSchol'),
+      valApr: document.getElementById('valApr'),
+      valSalary: document.getElementById('valSalary'),
+      valGap: document.getElementById('valGap'),
+      modeDegree: document.getElementById('modeDegree'),
+      modeSelf: document.getElementById('modeSelf'),
+      verdictBox: document.getElementById('verdictBox'),
+      verdictTag: document.getElementById('verdictTag'),
+      verdictDesc: document.getElementById('verdictDesc'),
+      kpiDebt: document.getElementById('kpiDebt'),
+      kpiRatio: document.getElementById('kpiRatio'),
+      kpiMonthly: document.getElementById('kpiMonthly'),
+      kpiInterest: document.getElementById('kpiInterest'),
+      roiChart: document.getElementById('roiChart'),
+      presets: [document.getElementById('presetA'), document.getElementById('presetB'), document.getElementById('presetC')],
+    };
+
+    let prepYears = 4;
+
+    const PRESETS = {
+      A: { cost: 140000, schol: 0, apr: 7.0, salary: 80000, gap: 6, prep: 4 },
+      B: { cost: 40000, schol: 12000, apr: 5.5, salary: 85000, gap: 3, prep: 4 },
+      C: { cost: 0, schol: 0, apr: 0.0, salary: 65000, gap: 4, prep: 1 },
+    };
+
+    const fmtUSD = (n) => (n < 0 ? '-$' + Math.round(Math.abs(n)).toLocaleString('en-US') : '$' + Math.round(n).toLocaleString('en-US'));
+
+    function computeSchedule(cost, schol, apr, salary, gapMonths, workDelayYears) {
+      const debt = Math.max(0, cost - schol);
+      const r = (apr / 100) / 12;
+      const n = 120;
+      const monthly = debt === 0 ? 0 : (r === 0 ? debt / n : (debt * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+      const totalInterest = Math.max(0, monthly * n - debt);
+
+      const points = [];
+      let cum = -schol; // up-front cash/grants out-of-pocket impact vs borrowed principal
+      if (schol > 0 && cost === 0) cum = 0;
+      // Track cumulative net cash earnings minus debt service over 10-year horizon
+      let netCash = 0;
+      for (let yr = 1; yr <= 10; yr++) {
+        let yrPay = 0;
+        if (yr > workDelayYears) {
+          const expYr = yr - workDelayYears;
+          const growth = Math.pow(1.07, Math.min(expYr - 1, 6));
+          const gross = salary * growth;
+          const gapPenalty = expYr === 1 ? Math.max(0, 1 - gapMonths / 12) : 1;
+          // Net post-tax/living investable margin proxy (~42% of gross) minus annual loan payments
+          yrPay = gross * 0.42 * gapPenalty - monthly * 12;
+        }
+        netCash += yrPay;
+        points.push({ yr, val: Math.round(netCash - (yr === 10 ? Math.max(0, debt * 0.25) : 0)) });
+      }
+      return { debt, monthly, totalInterest, points };
+    }
+
+    function computeSimpleNet(cost, schol, apr, salary, gapMonths, workDelayYears) {
+      const debt = Math.max(0, cost - schol);
+      const r = (apr / 100) / 12;
+      const n = 120;
+      const monthly = debt === 0 ? 0 : (r === 0 ? debt / n : (debt * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+      const totalInterest = Math.max(0, monthly * n - debt);
+
+      const points = [];
+      let cum = 0;
+      for (let yr = 1; yr <= 10; yr++) {
+        if (yr <= workDelayYears) {
+          cum -= (cost - schol) / workDelayYears; // negative debt accumulation during school/prep
+        } else {
+          const expYr = yr - workDelayYears;
+          const gross = salary * Math.pow(1.07, Math.min(expYr - 1, 6));
+          const fracWorked = expYr === 1 ? Math.max(0.15, 1 - gapMonths / 12) : 1;
+          const postTax = gross * 0.72 * fracWorked;
+          const loanOut = monthly * 12;
+          cum += postTax - loanOut;
+        }
+        points.push({ yr, val: Math.round(cum) });
+      }
+      return { debt, monthly, totalInterest, points };
+    }
+
+    function renderChart(userPts, refBPts, refAPts) {
+      const W = 680, H = 230, padL = 62, padR = 16, padT = 16, padB = 28;
+      const allVals = [...userPts, ...refBPts, ...refAPts].map((p) => p.val);
+      const minV = Math.min(0, ...allVals);
+      const maxV = Math.max(100000, ...allVals);
+      const span = Math.max(1, maxV - minV);
+
+      const xPos = (yr) => padL + ((yr - 1) / 9) * (W - padL - padR);
+      const yPos = (v) => padT + (1 - (v - minV) / span) * (H - padT - padB);
+      const toPoly = (pts) => pts.map((p) => `${xPos(p.yr).toFixed(1)},${yPos(p.val).toFixed(1)}`).join(' ');
+
+      const yZero = yPos(0);
+      const ticks = [minV, 0, Math.round(maxV * 0.5), maxV].filter((v, i, a) => a.indexOf(v) === i);
+
+      let svg = '';
+      for (const t of ticks) {
+        const yy = yPos(t).toFixed(1);
+        svg += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#27272A" stroke-width="1" />`;
+        const lbl = (t < 0 ? '-$' : '$') + Math.round(Math.abs(t) / 1000) + 'k';
+        svg += `<text x="${padL - 8}" y="${Number(yy) + 4}" fill="#71717A" font-size="11" font-family="Cascadia Mono, monospace" text-anchor="end">${lbl}</text>`;
+      }
+      svg += `<line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${W - padR}" y2="${yZero.toFixed(1)}" stroke="#52525B" stroke-dasharray="4 4" stroke-width="1" />`;
+
+      for (let yr = 1; yr <= 10; yr++) {
+        svg += `<text x="${xPos(yr).toFixed(1)}" y="${H - 8}" fill="#71717A" font-size="11" font-family="Cascadia Mono, monospace" text-anchor="middle">Y${yr}</text>`;
+      }
+
+      svg += `<polyline fill="none" stroke="#F87171" stroke-opacity="0.55" stroke-dasharray="5 4" stroke-width="2" points="${toPoly(refAPts)}" />`;
+      svg += `<polyline fill="none" stroke="#4ADE80" stroke-opacity="0.65" stroke-dasharray="5 4" stroke-width="2" points="${toPoly(refBPts)}" />`;
+      svg += `<polyline fill="none" stroke="#60A5FA" stroke-width="3.2" points="${toPoly(userPts)}" />`;
+
+      const lastU = userPts[userPts.length - 1];
+      svg += `<circle cx="${xPos(lastU.yr).toFixed(1)}" cy="${yPos(lastU.val).toFixed(1)}" r="4.5" fill="#60A5FA" />`;
+      svg += `<text x="${xPos(lastU.yr) - 6}" y="${yPos(lastU.val) - 10}" fill="#FAFAFA" font-size="11.5" font-weight="700" font-family="Cascadia Mono, monospace" text-anchor="end">${fmtUSD(lastU.val)}</text>`;
+
+      els.roiChart.innerHTML = svg;
+    }
+
+    function updateAll(activePresetKey = null) {
+      const cost = Number(els.inCost.value);
+      const schol = Number(els.inSchol.value);
+      const apr = Number(els.inApr.value);
+      const salary = Number(els.inSalary.value);
+      const gap = Number(els.inGap.value);
+
+      els.valCost.textContent = fmtUSD(cost);
+      els.valSchol.textContent = fmtUSD(schol);
+      els.valApr.textContent = apr.toFixed(1) + '%';
+      els.valSalary.textContent = fmtUSD(salary);
+      els.valGap.textContent = `${gap} mo`;
+
+      els.modeDegree.classList.toggle('selected', prepYears === 4);
+      els.modeSelf.classList.toggle('selected', prepYears === 1);
+
+      const user = computeSimpleNet(cost, schol, apr, salary, gap, prepYears);
+      const refA = computeSimpleNet(140000, 0, 7.0, 80000, 6, 4);
+      const refB = computeSimpleNet(40000, 12000, 5.5, 85000, 3, 4);
+
+      const ratio = salary > 0 ? Math.round((user.debt / salary) * 100) : 0;
+
+      els.kpiDebt.textContent = fmtUSD(user.debt);
+      els.kpiRatio.textContent = `${ratio}%`;
+      els.kpiMonthly.textContent = `${fmtUSD(user.monthly)}/mo`;
+      els.kpiInterest.textContent = fmtUSD(user.totalInterest);
+
+      els.verdictBox.className = 'verdict-box';
+      if (user.debt === 0 && prepYears === 1) {
+        els.verdictBox.classList.add('amber');
+        els.verdictTag.textContent = 'HIGH DISCIPLINE ONLY — $0 TUITION / SELF-TAUGHT';
+        els.verdictDesc.textContent = 'Zero debt gives massive 10-yr cash upside ONLY if you ship real production systems and pass HR resume filters without a diploma.';
+      } else if (ratio <= 50) {
+        els.verdictBox.classList.add('green');
+        els.verdictTag.textContent = 'GO — HIGH ROI PATH';
+        els.verdictDesc.textContent = `Borrowed debt is ${ratio}% of Year-1 pay (under the 50% safety rule). You keep internship + degree filter access without crippling debt.`;
+      } else if (ratio <= 85) {
+        els.verdictBox.classList.add('amber');
+        els.verdictTag.textContent = 'BORDERLINE — SWITCH TO 2+2 OR CUT TUITION';
+        els.verdictDesc.textContent = `Borrowed debt is ${ratio}% of Year-1 pay (above the 50% rule). Do 2 years community college first or chase higher scholarships.`;
+      } else {
+        els.verdictBox.classList.add('red');
+        els.verdictTag.textContent = 'DEBT TRAP — SKIP OR RENEGOTIATE';
+        els.verdictDesc.textContent = `Borrowed debt is ${ratio}% of Year-1 salary (limit is 50%). A ${gap}-month entry squeeze plus ${fmtUSD(user.monthly)}/mo loans crushes early cashflow.`;
+      }
+
+      if (activePresetKey) {
+        els.presets.forEach((b) => {
+          b.classList.remove('active-red', 'active-green', 'active-amber');
+          if (b.dataset.preset === activePresetKey) {
+            if (activePresetKey === 'A') b.classList.add('active-red');
+            if (activePresetKey === 'B') b.classList.add('active-green');
+            if (activePresetKey === 'C') b.classList.add('active-amber');
+          }
+        });
+      } else {
+        els.presets.forEach((b) => b.classList.remove('active-red', 'active-green', 'active-amber'));
+      }
+
+      renderChart(user.points, refB.points, refA.points);
+    }
+
+    els.presets.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        const p = PRESETS[key];
+        els.inCost.value = p.cost;
+        els.inSchol.value = p.schol;
+        els.inApr.value = p.apr;
+        els.inSalary.value = p.salary;
+        els.inGap.value = p.gap;
+        prepYears = p.prep;
+        updateAll(key);
+      });
+    });
+
+    [els.inCost, els.inSchol, els.inApr, els.inSalary, els.inGap].forEach((input) => {
+      input.addEventListener('input', () => updateAll(null));
+    });
+
+    els.modeDegree.addEventListener('click', () => { prepYears = 4; updateAll(null); });
+    els.modeSelf.addEventListener('click', () => { prepYears = 1; updateAll(null); });
+
+    updateAll('A');
+  </script>
+</body>
+</html>
